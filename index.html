@@ -209,17 +209,24 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
 </div>
 </div>
 </div>
-<div id="cookies" role="dialog" aria-label="Cookies" hidden><p>Usamos cookies da Meta para medir os nossos anúncios. Você pode recusar, e a página funciona igual. <a href="privacidade.html">Saiba mais</a></p><div><button type="button" id="recusar">Recusar</button><button type="button" id="aceitar">Aceitar</button></div></div>
+<div id="cookies" role="dialog" aria-label="Cookies" hidden><p>Usamos cookies da Meta e do Google para medir as visitas e os nossos anúncios. Você pode recusar, e a página funciona igual. <a href="privacidade.html">Saiba mais</a></p><div><button type="button" id="recusar">Recusar</button><button type="button" id="aceitar">Aceitar</button></div></div>
 <script>
 (function () {
   var PIXEL = '1654900939769983';
+  var GA = 'G-SFSGHNDBGG';
   var ZAP = 'https://wa.me/5511988803469?text=';
   var $ = function (id) { return document.getElementById(id); };
   var calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---- Cookies e Pixel da Meta (só carrega depois do "Aceitar") ----
-  function lerEscolha() { try { return localStorage.getItem('cookies-meta'); } catch (e) { return null; } }
-  function guardar(v) { try { localStorage.setItem('cookies-meta', v); } catch (e) {} }
+  // ---- Cookies: Pixel da Meta e Google Analytics (só carregam depois do "Aceitar") ----
+  // Quem aceitou só o aviso antigo (Meta) é perguntado de novo; quem recusou continua recusado.
+  function lerEscolha() {
+    try {
+      var v = localStorage.getItem('cookies-medicao');
+      return v || (localStorage.getItem('cookies-meta') === 'nao' ? 'nao' : null);
+    } catch (e) { return null; }
+  }
+  function guardar(v) { try { localStorage.setItem('cookies-medicao', v); } catch (e) {} }
   function ligarPixel() {
     if (window.fbq) { fbq('consent', 'grant'); return; }
     var n = window.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
@@ -227,15 +234,47 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
     var t = document.createElement('script');
     t.async = true; t.src = 'https://connect.facebook.net/en_US/fbevents.js';
     document.head.appendChild(t);
+    fbq('set', 'autoConfig', false, PIXEL); // sem eventos automáticos: só os que a página envia
     fbq('init', PIXEL);
     fbq('track', 'PageView');
   }
-  function evento(nome, dados) { if (window.fbq && lerEscolha() !== 'nao') fbq('track', nome, dados || {}); }
+  function ligarGoogle() {
+    window['ga-disable-' + GA] = false;
+    if (window.gtag) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', GA, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    var t = document.createElement('script');
+    t.async = true; t.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
+    document.head.appendChild(t);
+  }
+  function desligar() {
+    if (window.fbq) fbq('consent', 'revoke');
+    window['ga-disable-' + GA] = true;
+    document.cookie.split('; ').forEach(function (c) {
+      var n = c.split('=')[0];
+      if (!/^(_ga|_fbp|_fbc)/.test(n)) return;
+      ['', '; domain=.' + location.hostname, '; domain=.craftink.com.br'].forEach(function (d) { document.cookie = n + '=; path=/; max-age=0' + d; });
+    });
+  }
+  function ligar() { ligarPixel(); ligarGoogle(); }
+  function evento(nome, dados, nomeGoogle) {
+    if (lerEscolha() === 'nao') return;
+    dados = dados || {};
+    if (window.fbq) fbq('track', nome, dados);
+    if (window.gtag) {
+      var g = {};
+      if (dados.content_name) g.items = [{ item_name: dados.content_name, price: dados.value, quantity: 1 }];
+      if (dados.value) { g.value = dados.value; g.currency = dados.currency; }
+      gtag('event', nomeGoogle, g);
+    }
+  }
   var escolha = lerEscolha();
-  if (escolha === 'sim') ligarPixel();
+  if (escolha === 'sim') ligar();
   else if (escolha !== 'nao') $('cookies').hidden = false;
-  $('aceitar').addEventListener('click', function () { guardar('sim'); $('cookies').hidden = true; ligarPixel(); });
-  $('recusar').addEventListener('click', function () { guardar('nao'); $('cookies').hidden = true; if (window.fbq) fbq('consent', 'revoke'); });
+  $('aceitar').addEventListener('click', function () { guardar('sim'); $('cookies').hidden = true; ligar(); });
+  $('recusar').addEventListener('click', function () { guardar('nao'); $('cookies').hidden = true; desligar(); });
   $('reabrir').addEventListener('click', function () { $('cookies').hidden = false; $('recusar').focus(); });
 
   // ---- Antes e depois ----
@@ -297,14 +336,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
   modelos.forEach(function (m) {
     m.addEventListener('click', function () {
       atual = m; atualizar();
-      evento('CustomizeProduct', dados());
+      evento('CustomizeProduct', dados(), 'select_item');
       $('pedido').scrollIntoView({ block: 'nearest', behavior: calmo ? 'auto' : 'smooth' });
     });
   });
   ['input', 'change'].forEach(function (e) { $('data').addEventListener(e, atualizar); $('cidade').addEventListener(e, atualizar); });
   window.addEventListener('pageshow', atualizar);
-  $('pedir').addEventListener('click', function () { atualizar(); evento('Lead', dados()); });
-  $('falar').addEventListener('click', function () { evento('Contact'); });
+  $('pedir').addEventListener('click', function () { atualizar(); evento('Lead', dados(), 'generate_lead'); });
+  $('falar').addEventListener('click', function () { evento('Contact', {}, 'falar_whatsapp'); });
   atualizar();
 
   // ---- Galeria: carrega todas as fotos quando a seção se aproxima ----
