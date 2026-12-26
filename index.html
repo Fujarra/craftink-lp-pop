@@ -58,12 +58,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
 <div style="grid-area: s">
 <div class="cmp" style="position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 24px; overflow: hidden; background: #eeeeec">
 <img src="img/topo-boneco.jpg" alt="Boneco pop do homem de óculos escuros e do cachorro, pintado à mão" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
-<img src="img/topo-foto.jpg" alt="Foto enviada pelo cliente: homem de óculos escuros abraçado com o cachorro" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; clip-path: inset(0 50% 0 0)">
+<img src="img/topo-foto.jpg" alt="Foto enviada pelo cliente: homem de óculos escuros abraçado com o cachorro" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; clip-path: inset(0 60% 0 0)">
 <span id="rotuloFoto" style=" position: absolute; left: 16px; bottom: 16px; background: #1a1a1a; color: #ffffff; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 8px">A foto</span>
 <span id="rotuloBoneco" style=" position: absolute; right: 16px; bottom: 16px; background: #faea27; color: #1a1a1a; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 8px">O boneco</span>
-<input type="range" min="0" max="100" step="1" value="50" aria-label="Arraste para comparar a foto com o boneco">
-<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #ffffff; pointer-events: none"></div>
-<div class="knob" aria-hidden="true" style="position: absolute; top: 58%; left: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: #d01a76; border: 4px solid #ffffff; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: none">
+<input type="range" min="0" max="100" step="1" value="40" aria-label="Arraste para comparar a foto com o boneco">
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 40%; width: 4px; margin-left: -2px; background: #ffffff; pointer-events: none"></div>
+<div class="knob" aria-hidden="true" style="position: absolute; top: 58%; left: clamp(30px, 40%, calc(100% - 30px)); width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: #d01a76; border: 4px solid #ffffff; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: none">
 <svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 2 10l7 7M21 3l7 7-7 7"></path></svg>
 </div>
 </div>
@@ -241,7 +241,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
   function mover(p) {
     p = Math.max(0, Math.min(100, p));
     foto.style.clipPath = 'inset(0 ' + (100 - p) + '% 0 0)';
-    linha.style.left = botao.style.left = p + '%';
+    linha.style.left = p + '%';
+    botao.style.left = 'clamp(30px, ' + p + '%, calc(100% - 30px))';
     $('rotuloFoto').style.opacity = p > 28 ? 1 : 0;
     $('rotuloBoneco').style.opacity = p < 66 ? 1 : 0;
     faixa.value = Math.round(p);
@@ -252,11 +253,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,.f:focus-visible{outl
   cmp.addEventListener('dragstart', function (e) { e.preventDefault(); });
   faixa.addEventListener('input', function () { parado = true; mover(Number(faixa.value)); });
   if (!calmo) {
-    var inicio = performance.now() + 700, pontos = [50, 82, 18, 50];
+    var inicio = performance.now() + 700, pontos = [40, 88, 10, 40];
     requestAnimationFrame(function passo(agora) {
       if (parado) return;
       var t = Math.max(0, (agora - inicio) / 1000), i = Math.floor(t);
-      if (i >= 3) { mover(50); return; }
+      if (i >= 3) { mover(40); return; }
       var f = t - i, s = f * f * (3 - 2 * f);
       mover(pontos[i] + (pontos[i + 1] - pontos[i]) * s);
       requestAnimationFrame(passo);
